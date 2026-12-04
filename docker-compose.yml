@@ -1,0 +1,79 @@
+# LicenseLoad: license board, planning imports and capacity reports for the PHOVA hydraulic design team.
+#   docker compose up --build                         app on http://localhost:8088
+#   docker compose --profile monitoring up --build    also Prometheus (9090) and Grafana (3000)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: licenseload
+      POSTGRES_USER: licenseload
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U licenseload -d licenseload"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Host port 5433 avoids a clash with a PostgreSQL already running on the machine.
+    ports:
+      - "5433:5432"
+
+  ingest:
+    build: ./ingest
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+      ingest:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/licenseload
+      DB_USER: licenseload
+      DB_PASSWORD: ${DB_PASSWORD}
+      INGEST_URL: http://ingest:8001
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-Administrator}
+      DEMO_USERS: ${DEMO_USERS:-false}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_SAME_SITE: Strict
+      CORS_ORIGINS: http://localhost:8088
+      HOURS_PER_DAY: ${HOURS_PER_DAY:-8}
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8088:80"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: ["monitoring"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    profiles: ["monitoring"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-change-me}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+
+volumes:
+  db-data:

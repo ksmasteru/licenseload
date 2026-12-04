@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: licenseload
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/licenseload}
+    username: ${DB_USER:licenseload}
+    password: ${DB_PASSWORD:licenseload}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema (src/main/resources/db/migration).
+      ddl-auto: none
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-to-a-long-random-string-of-at-least-32-bytes}
+    access-ttl: ${JWT_ACCESS_TTL:PT15M}
+    refresh-ttl: ${JWT_REFRESH_TTL:P7D}
+  cookie:
+    secure: ${COOKIE_SECURE:false}
+    same-site: ${COOKIE_SAME_SITE:Strict}
+  ingest:
+    base-url: ${INGEST_URL:http://localhost:8001}
+  admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:}
+    display-name: ${ADMIN_DISPLAY_NAME:Administrator}
+  demo:
+    enabled: ${DEMO_USERS:false}
+    password: ${DEMO_PASSWORD:}
+  hours-per-day: ${HOURS_PER_DAY:8}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
