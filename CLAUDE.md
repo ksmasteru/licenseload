@@ -34,9 +34,13 @@ cd backend && mvn test                                # all backend unit tests
 cd backend && mvn test -Dtest=DesignRulesTest         # one class (or -Dtest=DesignRulesTest#method)
 
 cd frontend && npm run typecheck                      # strict TS; npm run build also type-checks
+cd frontend && npm test                               # Vitest, tests in frontend/tests/
+cd frontend && npx vitest run tests/demo-server.test.ts -t "<name>"   # one test
+
+cd frontend && npm run build:demo                     # design pages demo → frontend/dist-demo/
 ```
 
-The frontend has no tests and no linter. The repo has no Maven wrapper. `docker compose build backend` compiles the backend without a local Maven, but it skips tests. The README says the backend was written without compiling against Spring, so the first real Maven build may need small fixes.
+Put new tests in the matching tracked folder: `frontend/tests/`, `ingest/tests/` or `backend/src/test/`. Never leave them only outside the repo or in an ignored path. The frontend has no linter. The repo has no Maven wrapper. `docker compose build backend` compiles the backend without a local Maven, but it skips tests. The README says the backend was written without compiling against Spring, so the first real Maven build may need small fixes.
 
 ## Architecture
 
@@ -82,6 +86,10 @@ Each planning import keeps the file's SHA-256, its sheet, header row and column 
 ### Frontend
 
 `pages/` has one file per route, and routes are defined in `App.tsx`. `lib/types.ts` mirrors the backend DTOs by hand, so update it whenever a DTO changes. Domain helpers live in `lib/` (`designs.ts`, `tasks.ts`, `weeks.ts`, `format.ts`). Server state goes through TanStack Query, which polls for live data: about every 5 s on the board and 10 s for notifications. The app has no SSE or WebSockets. Set `VITE_API_URL` only when the API is on another origin.
+
+### Design pages demo
+
+`frontend/demo/` builds a demo of the real My designs, Designs and Where time goes pages that needs no server. `vite.demo.config.ts` swaps `src/lib/api.ts` for `demo/api.ts`, whose requests are answered in the browser by `demo/server.ts`. That file generates a made-up plan relative to today and repeats the backend logic: `DesignRules`, `DesignHistory`, the views in `DesignService` and `DesignAnalysisService`. When those backend classes change, update `demo/server.ts` to match. `frontend/tests/demo-server.test.ts` checks the generated plan and the rules.
 
 ### Deployment
 

@@ -1,0 +1,55 @@
+/* The app's styles, plus what only the demo needs. */
+@import "../src/index.css";
+/* The demo's root is demo/, so point Tailwind at the app's sources too. */
+@source "../src";
+
+/* A page viewer may set data-theme on the root: follow it as well as the system setting.
+   Same colours as src/index.css; keep them in step. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --paper: #eef2f4;
+  --panel: #ffffff;
+  --ink: #17232c;
+  --muted: #5a6872;
+  --line: #d3dce2;
+  --line-strong: #9fb0bb;
+  --flow: #1e5e96;
+  --flow-soft: #d7e5f1;
+  --alert: #c8440c;
+  --alert-soft: #fbe4d7;
+  --warn: #a26700;
+  --warn-soft: #f6ead2;
+  --ok: #2f7a57;
+  --chip: #e4eaee;
+  --on-accent: #ffffff;
+  --lic-1: #1e5e96; --lic-2: #23807a; --lic-3: #6b4fa3; --lic-4: #9a6a12; --lic-5: #b0405f; --lic-6: #4b6b2a; --lic-x: #7a8892;
+  /* Delay reason groups. Validated for colour-blind separation; bars always carry a text label. */
+  --grp-1: #257de0; --grp-2: #f47230; --grp-3: #00b894; --grp-4: #6a4ce2; --grp-x: #7a8892;
+  --plan-bar: #c5d0d8;
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0e151b;
+    --panel: #151f27;
+    --ink: #e2e9ee;
+    --muted: #93a3ae;
+    --line: #26343f;
+    --line-strong: #44586a;
+    --flow: #72a9db;
+    --flow-soft: #1c3346;
+    --alert: #ff8b4d;
+    --alert-soft: #3b2217;
+    --warn: #e2a63c;
+    --warn-soft: #382a12;
+    --ok: #5dbb8c;
+    --chip: #1f2b35;
+    --on-accent: #0e151b;
+    --lic-1: #72a9db; --lic-2: #4fb8b0; --lic-3: #a58be0; --lic-4: #d4a443; --lic-5: #e27a96; --lic-6: #8fbf5c; --lic-x: #8a99a4;
+    --grp-1: #338ced; --grp-2: #e76624; --grp-3: #00a888; --grp-4: #9887ef; --grp-x: #8a99a4;
+    --plan-bar: #3a4a57;
+}
+
+/* Only the design follow-up pages are in the demo: hide the other sections. */
+nav[aria-label="Sections"] a:not([href="/my-designs"]):not([href="/designs"]):not([href="/time"]) {
+  display: none;
+}
