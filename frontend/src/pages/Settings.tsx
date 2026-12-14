@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import type { Calendar, License, Role, User } from "../lib/types";
+import type { Calendar, DesignSettings, License, Role, Stage, User } from "../lib/types";
+import { DESIGN_STAGES, STAGE_LABEL } from "../lib/designs";
 import { ErrorNote, PanelHead, useToast } from "../components/ui";
 
 export default function SettingsPage() {
@@ -10,6 +11,7 @@ export default function SettingsPage() {
   return (
     <>
       <h1 className="finding" style={{ fontSize: "clamp(24px,3.4vw,32px)" }}>Settings</h1>
+      <DesignRules />
       <Licenses />
       {isAdmin && <Users />}
     </>
@@ -170,6 +172,70 @@ function Users() {
         </label>
         <button className="btn btn-primary">Add person</button>
         {error && <ErrorNote message={error} />}
+      </form>
+    </section>
+  );
+}
+
+/** The tracker's status rules: when a design is at risk or delayed, and how stage % add up to overall progress. */
+function DesignRules() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const q = useQuery({ queryKey: ["design-settings"], queryFn: async () => (await api.get<DesignSettings>("/api/designs/settings")).data });
+  const [form, setForm] = useState<{ atRisk: string; delayed: string; slip: string; stale: string; weights: Record<string, string> } | null>(null);
+  const save = useMutation({
+    mutationFn: async (body: unknown) => (await api.put<DesignSettings>("/api/designs/settings", body)).data,
+    onSuccess: () => {
+      setForm(null);
+      void qc.invalidateQueries({ queryKey: ["design-settings"] });
+      void qc.invalidateQueries({ queryKey: ["designs"] });
+      void qc.invalidateQueries({ queryKey: ["design-analysis"] });
+      toast("Status rules saved. Every design's status is worked out again with them.");
+    },
+  });
+  const s = q.data;
+  if (!s) return null;
+  const f = form ?? {
+    atRisk: String(Math.round(s.atRisk * 100)), delayed: String(Math.round(s.delayed * 100)), slip: String(s.slipToleranceDays),
+    stale: String(s.staleDays), weights: Object.fromEntries(DESIGN_STAGES.map((st) => [st, String(Math.round((s.weights[st] ?? 0) * 100))])),
+  };
+  const total = DESIGN_STAGES.reduce((a, st) => a + (Number(f.weights[st]) || 0), 0);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    save.mutate({
+      atRisk: Number(f.atRisk) / 100, delayed: Number(f.delayed) / 100, slipToleranceDays: Number(f.slip), staleDays: Number(f.stale),
+      weights: Object.fromEntries(DESIGN_STAGES.map((st) => [st, (Number(f.weights[st]) || 0) / 100])) as Record<Stage, number>,
+    });
+  };
+  const num = (label: string, key: "atRisk" | "delayed" | "slip" | "stale", unit: string, hint: string) => (
+    <label className="grid gap-1 text-[13px]">
+      <span className="text-muted font-semibold">{label}</span>
+      <span className="flex items-center gap-1.5"><input type="number" min={0} className="w-[80px]" value={f[key]} onChange={(e) => setForm({ ...f, [key]: e.target.value })} />{unit}</span>
+      <span className="text-muted text-[12.5px]">{hint}</span>
+    </label>
+  );
+  return (
+    <section className="panel mt-5">
+      <PanelHead title="Design status rules" sub="Taken from the tracker's Settings sheet at the first import. Used for every design's status." />
+      <form onSubmit={submit} className="p-4 grid gap-4">
+        <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
+          {num("At risk when behind plan by", "atRisk", "%", "Progress compared with time elapsed.")}
+          {num("Delayed when behind plan by", "delayed", "%", "Or past the planned finish.")}
+          {num("Slip tolerance", "slip", "days", "Forecast later than this is delayed; 1 day or more is at risk.")}
+          {num("Update is stale after", "stale", "days", "Shown in orange.")}
+        </div>
+        <fieldset className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(160px,1fr))]">
+          <legend className="text-muted font-semibold text-[13px] mb-1">Stage weights (overall progress = weighted average; total {total}%)</legend>
+          {DESIGN_STAGES.map((st) => (
+            <label key={st} className="grid gap-1 text-[13px]">
+              <span>{STAGE_LABEL[st]}</span>
+              <span className="flex items-center gap-1.5"><input type="number" min={0} max={100} className="w-[80px]" value={f.weights[st]}
+                onChange={(e) => setForm({ ...f, weights: { ...f.weights, [st]: e.target.value } })} />%</span>
+            </label>
+          ))}
+        </fieldset>
+        {save.error && <ErrorNote message={errorMessage(save.error)} />}
+        <div><button className="btn btn-primary" disabled={save.isPending || !form}>Save rules</button></div>
       </form>
     </section>
   );

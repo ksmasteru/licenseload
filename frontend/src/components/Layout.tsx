@@ -6,8 +6,11 @@ type Tab = { to: string; label: string; end?: boolean };
 
 export default function Layout() {
   const { user, logout, canManage, isAdmin } = useAuth();
-  // Admin is an IT account with no assignments; everyone else gets "My tasks", leads also "Assignments".
+  // Design follow-up first. Admin is an IT account with no assignments; everyone else gets "My designs" and "My tasks", leads also "Assignments".
   const all: Tab[] = [
+    ...(!isAdmin ? [{ to: "/my-designs", label: "My designs" }] : []),
+    { to: "/designs", label: "Designs" },
+    { to: "/time", label: "Where time goes" },
     ...(!isAdmin ? [{ to: "/tasks", label: "My tasks" }] : []),
     ...(canManage ? [{ to: "/assignments", label: "Assignments" }] : []),
     { to: "/now", label: "Who’s on what" },

@@ -19,4 +19,8 @@ public interface WaitRepository extends JpaRepository<WaitEntry, Long> {
     /** Waits that started in the period, finished or not. */
     @Query("select w from WaitEntry w join fetch w.user join fetch w.license where w.since >= :from and w.since < :to order by w.since")
     List<WaitEntry> findStartedBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+    /** Waits that were going on at any time in the period. */
+    @Query("select w from WaitEntry w join fetch w.license where w.since < :to and (w.endedAt is null or w.endedAt > :from)")
+    List<WaitEntry> findOverlapping(@Param("from") Instant from, @Param("to") Instant to);
 }

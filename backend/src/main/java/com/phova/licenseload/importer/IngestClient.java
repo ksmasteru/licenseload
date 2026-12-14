@@ -59,6 +59,19 @@ public class IngestClient {
                 .retrieve().onStatus(HttpStatusCode::isError, this::fail).body(JsonNode.class));
     }
 
+    /** Reads a design follow-up workbook: one row per design, with stage progress and dates. */
+    public JsonNode parseTracker(byte[] data, String filename) {
+        MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
+        parts.add("file", file(data, filename));
+        return call(() -> rest.post().uri("/tracker/parse").contentType(MediaType.MULTIPART_FORM_DATA).body(parts)
+                .retrieve().onStatus(HttpStatusCode::isError, this::fail).body(JsonNode.class));
+    }
+
+    public byte[] designsReport(Map<String, Object> body) {
+        return call(() -> rest.post().uri("/report/designs").contentType(MediaType.APPLICATION_JSON).body(body)
+                .retrieve().onStatus(HttpStatusCode::isError, this::fail).body(byte[].class));
+    }
+
     public byte[] capacityReport(Map<String, Object> body) {
         return call(() -> rest.post().uri("/report/capacity").contentType(MediaType.APPLICATION_JSON).body(body)
                 .retrieve().onStatus(HttpStatusCode::isError, this::fail).body(byte[].class));

@@ -89,3 +89,79 @@ export interface Task {
 export interface TasksView { planFile: string | null; serverTime: string; tasks: Task[] }
 
 export interface Reference { team: Record<string, string>; pumps: Record<string, string>; stages: string[]; hoursPerDay: number }
+
+// ------------------------------------------------------------------ designs (design follow-up tracker)
+
+export type Category = "VALVE" | "PUMP" | "OTHER";
+export type Stage = "CALC" | "D3" | "D2" | "REVIEW" | "MFG" | "PM" | "RFQ" | "PROTO";
+export type ReasonGroup = "REVIEWS" | "INPUTS" | "PLANNING" | "TOOLS" | "OTHER";
+export type DelayReason =
+  | "DESIGN_REVIEW" | "APPROVAL" | "INPUT_DATA" | "OTHER_TEAM" | "SUPPLIER" | "TEST_RESULTS" | "OTHER_WORK"
+  | "UNDERESTIMATED" | "ABSENCE" | "ORGANISATION" | "ON_HOLD" | "LICENSE" | "REWORK" | "TECHNICAL" | "OTHER";
+export type Health = "COMPLETED" | "ON_HOLD" | "NOT_PLANNED" | "UPCOMING" | "DELAYED" | "AT_RISK" | "ON_TRACK";
+export type DesignEventType =
+  | "IMPORTED" | "CREATED" | "PROGRESS" | "STARTED" | "RELEASED" | "REOPENED" | "BLOCKED" | "UNBLOCKED" | "FORECAST" | "PLAN" | "NOTE";
+
+export interface StageInfo { key: Stage; label: string; design: boolean }
+export interface ReasonInfo { key: DelayReason; label: string; group: ReasonGroup; groupLabel: string }
+export interface DesignSettings {
+  atRisk: number; delayed: number; slipToleranceDays: number; staleDays: number; weights: Partial<Record<Stage, number>>; updatedAt: string | null;
+}
+export interface DesignMeta { stages: StageInfo[]; reasons: ReasonInfo[]; settings: DesignSettings }
+
+export interface Design {
+  id: number; code: string; category: Category; family: string | null; model: string; series: string | null;
+  lead: string | null; co: string | null; priority: string | null;
+  plannedStart: string | null; plannedFinish: string | null; planStages: Partial<Record<Stage, string>>;
+  actualStart: string | null; forecastFinish: string | null; actualFinish: string | null;
+  protoPlanned: string | null; protoActual: string | null;
+  /** Stage to 0..1; a stage that does not apply is absent. */
+  pct: Partial<Record<Stage, number>>; progress: number; plannedPct: number | null; stage: Stage | null; health: Health;
+  startSlipDays: number | null; finishSlipDays: number | null; daysLate: number;
+  blockReason: DelayReason | null; blockSince: string | null; blockNote: string | null; blockedDays: number; timesBlocked: number;
+  inStageSince: string | null; inStageKnown: boolean; lastProgress: string | null;
+  nextAction: string | null; comment: string | null; lastUpdate: string | null; stale: boolean; canEdit: boolean;
+}
+export interface DesignImportInfo {
+  id: number; fileName: string; sha256: string; uploadedAt: string; uploadedBy: UserRef; created: number; updated: number; issues: string[];
+}
+export interface DesignsView {
+  serverTime: string; today: string; meta: DesignMeta; designs: Design[]; canManage: boolean; myNames: string[];
+  lastImport: DesignImportInfo | null;
+}
+export interface DesignEvent {
+  id: number; at: string; effective: string; type: DesignEventType; stage: Stage | null; field: string | null;
+  from: string | null; to: string | null; reason: DelayReason | null; note: string | null; by: UserRef;
+}
+export interface DesignDetail { design: Design; history: DesignEvent[] }
+export interface DesignImportPreview {
+  sheet: string; designs: number; newCodes: string[]; existingCodes: string[]; issues: string[]; namesWithoutAccount: string[];
+  firstImport: boolean; asOf: string | null;
+}
+
+export interface ReasonRow {
+  reason: DelayReason; label: string; group: ReasonGroup; groupLabel: string; occurrences: number; days: number; avgDays: number;
+  designs: number; openNow: number; slipCount: number; slipDays: number;
+}
+export interface StageRow {
+  stage: Stage; label: string; open: number; overdue: number; daysOverdue: number; blockedNow: number;
+  avgAgeDays: number | null; ageKnown: number; avgKnownDays: number | null; knownCount: number; avgPlannedDays: number | null;
+}
+export interface StuckRow {
+  id: number; code: string; model: string; lead: string | null; stage: Stage | null; inStageDays: number; inStageKnown: boolean;
+  daysLate: number; health: Health; blockReason: DelayReason | null; blockDays: number | null; daysSinceProgress: number | null;
+}
+export interface PersonRow {
+  name: string; hasAccount: boolean; active: number; coActive: number; late: number; daysLate: number; released: number;
+  releasedOnTime: number; avgSlip: number | null; blockedDays: number; topReason: DelayReason | null; daysSinceUpdate: number | null;
+  stale: boolean;
+}
+export interface AnalysisTotals {
+  designs: number; open: number; late: number; daysLate: number; blockedNow: number; stale: number; released: number;
+  releasedOnTime: number; blockedDays: number; slipDays: number; slipDaysUnexplained: number; notExplained: number;
+}
+export interface Analysis {
+  serverTime: string; from: string; to: string; category: Category | null; totals: AnalysisTotals; reasons: ReasonRow[];
+  stages: StageRow[]; stuck: StuckRow[]; people: PersonRow[]; allPeople: boolean; trackedSince: string | null;
+  settings: DesignSettings;
+}

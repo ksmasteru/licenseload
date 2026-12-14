@@ -1,8 +1,24 @@
 # LicenseLoad
 
-License board, planning imports and capacity reports for the PHOVA hydraulic design team.
+Design follow-up, license board, planning imports and capacity reports for the PHOVA design team.
 
 The team shares a few seats of CFX/BladeGen, SolidWorks Flow Simulation, Fluent and Fluent HPC. When every seat is taken, the pump project waiting for it is blocked. LicenseLoad records that, so the shortage can be shown to the company with evidence instead of impressions.
+
+## Design follow-up: where design time goes, and why
+
+The team's valve and pump designs (from the design follow-up workbook, one row per design) live in the app. Each design moves through Calculation & Simulation, 3D Design, 2D Design, Design Review and the Mfg Folder, then PM approval, foundry RFQ and prototype test.
+
+- **My designs** is each engineer's five-minute weekly update: the % of each stage (or NA when a stage does not apply), the forecast finish (with the reason whenever it moves later), the next action and comments. Saving with no change still records the check. **Blocked…** records that work has stopped and why; **Work resumed** ends it.
+- **Designs** is the shared tracker: every design with its stage progress, status, planned and forecast finish, days late and what blocks it, as a table or as a plan-versus-actual timeline. Leads import the workbook, add designs and edit plans here. Everything exports to Excel.
+- **Where time goes** answers the questions behind the tracker: how late the open designs are, which stage they wait in, how many days were lost to each cause, which designs are stuck longest, and, for leads only, the same per engineer (engineers see their own row).
+
+Reasons come in four groups the team chose: **Reviews & approvals** (design review or committee, PM sign-off), **Inputs & dependencies** (input data, another team, foundry or supplier, test results), **Planning & capacity** (busy on other work, more work than estimated, holiday, organisation change, on hold) and **Tools & rework** (software license, rework after review, technical problem). A license wait joins that license's line on the board and counts once for the design.
+
+**How status is decided** (the tracker's own rules, editable under Settings): progress is the weighted average of the stage % (weights 10/30/30/20/10, NA stages left out); planned % is the time elapsed between planned start and planned finish. Completed when the Mfg Folder is at 100%. Otherwise On hold, Not planned, Upcoming (start ahead and nothing done), Delayed (past the planned finish, forecast more than 5 days late, or 25% behind plan), At risk (forecast late or 10% behind), On track.
+
+**How lost time is measured**: every change is a row in `design_event` (append-only, like the other history tables), with when it was recorded and when it happened. Blocked days are the time between "blocked" and "resumed", by reason; overlapping waits for one design count once. Forecast slips are counted in days, by reason. Time in a stage runs from when the previous stage reached 100% to when this one does. The tracker's per-stage dates are stage start dates and are imported as dated history; where the tracker had no date, the stage is shown as "entered before the import" and left out of the averages. The tracker's report date (Settings sheet) is taken as each imported design's last update, so designs nobody has updated since show as stale. All days are calendar days, as in the tracker.
+
+The license board and planning imports below still work as before.
 
 It answers three questions:
 
@@ -146,6 +162,15 @@ Weeks start on Monday. A study takes up every week from the week of its start da
 | `GET /tasks` | Every assignment, for leads |
 | `POST /tasks/events` | `{taskKey, action: START, BLOCK, RESUME, DONE or REOPEN, reason, note}` |
 | `GET /notifications`, `POST /notifications/{id}/read`, `/notifications/read-all` | Inbox |
+| `GET /designs` | Every design with status, stage progress, blocked time and time in stage |
+| `GET /designs/{id}` | One design with its full history |
+| `POST /designs/{id}/update` | Weekly update `{pct: {CALC: "0.5", MFG: "NA"}, forecastFinish, forecastReason, forecastNote, nextAction, comment}` |
+| `POST /designs/{id}/block`, `/unblock` | `{reason, note, since}`; reasons in `GET /designs` `meta.reasons` |
+| `PUT /designs/{id}/plan`, `POST /designs` | Plan changes and new designs, for leads (a baseline change needs a note) |
+| `GET /designs/analysis?from&to&category` | Where time goes: totals, time lost by reason, stages, stuck designs, people (leads) |
+| `GET /designs/export.xlsx` | The same as an Excel workbook (Summary, Designs, People for leads, History) |
+| `POST /designs/import/preview`, `/designs/import` | Multipart `file`: the design follow-up workbook |
+| `GET`, `PUT /designs/settings` | Status thresholds and stage weights |
 | `POST /imports/preview` | Multipart `file` (optional `sheet`, `headerRow`): sheets and guessed columns |
 | `POST /imports` | Multipart `file`, `sheet`, `headerRow`, `mapping` (JSON field to column index) |
 | `GET /imports`, `POST /imports/{id}/activate` | Import history, choose the current plan |

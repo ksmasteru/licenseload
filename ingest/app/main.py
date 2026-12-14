@@ -10,7 +10,8 @@ from typing import Any
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
-from . import excel
+from . import excel, tracker
+from .design_report import build_designs_report
 from .report import build_capacity_report
 
 MAX_BYTES = 20 * 1024 * 1024
@@ -97,6 +98,24 @@ async def normalize(
     result = excel.normalize(target, header_row, m, ctx)
     result["sha256"] = excel.sha256_of(data)
     return result
+
+
+@app.post("/tracker/parse")
+async def parse_tracker(file: UploadFile = File(...)) -> dict[str, Any]:
+    """Read a design follow-up workbook: one row per design, with stage progress and dates."""
+    data = await _read(file)
+    try:
+        return tracker.read_tracker(data, file.filename or "tracker.xlsx")
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except Exception as e:  # unreadable or corrupt file
+        raise HTTPException(422, "This file could not be read as a spreadsheet.") from e
+
+
+@app.post("/report/designs")
+def designs_report(body: dict[str, Any]) -> Response:
+    content = build_designs_report(body)
+    return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
 @app.post("/report/capacity")
