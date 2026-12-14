@@ -29,6 +29,7 @@ Tests and checks:
 ```bash
 cd ingest && pytest                                   # all ingest tests
 cd ingest && pytest tests/test_tracker.py -k <name>   # one test
+cd ingest && python tests/make_sample_design_tracker.py --today 2026-12-14   # rewrite the sample tracker workbook
 
 cd backend && mvn test                                # all backend unit tests
 cd backend && mvn test -Dtest=DesignRulesTest         # one class (or -Dtest=DesignRulesTest#method)
